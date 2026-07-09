@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Plugten Premium Shop</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+
+        :root {
+            --bg-dark: #0b0b0e;
+            --bg-card: #16161e;
+            --primary-neon: #00ff66;
+            --secondary-neon: #00e5ff;
+            --accent-purple: #9d4edd;
+            --text-main: #ffffff;
+            --text-hint: #8e8e93;
+            --danger: #ff3b30;
+            --warning: #ffcc00;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding-bottom: 100px;
+            overflow-x: hidden;
+        }
+
+        .brand-header {
+            padding: 20px;
+            text-align: center;
+            background: linear-gradient(180deg, rgba(157, 78, 221, 0.2) 0%, transparent 100%);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            position: relative;
+        }
+        .main-logo-container {
+            width: 85px; height: 85px; margin: 0 auto 12px; border-radius: 50%; padding: 2px;
+            background: linear-gradient(135deg, var(--primary-neon), var(--secondary-neon));
+            box-shadow: 0 0 20px rgba(0, 255, 102, 0.4); overflow: hidden; cursor: pointer;
+        }
+        .main-logo-container img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+        .brand-header h1 { font-size: 28px; font-weight: 800; letter-spacing: -1px; }
+
+        .top-controls-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 5px 10px; background: rgba(0,0,0,0.3);
+        }
+        .currency-select {
+            background: #1c1c24; color: var(--primary-neon); border: 1px solid #3a3a44;
+            border-radius: 6px; padding: 4px 8px; font-size: 12px; font-weight: bold; outline: none;
+        }
+        .lang-selector { display: flex; gap: 3px; }
+        .lang-btn {
+            background: #1c1c24; border: 1px solid #3a3a44; border-radius: 4px;
+            padding: 3px 5px; font-size: 9px; cursor: pointer; color: white; font-weight: bold;
+        }
+        .lang-btn.active { border-color: var(--primary-neon); background: rgba(0,255,102,0.1); }
+
+        .promo-banner {
+            background: linear-gradient(90deg, #9d4edd, #ff007f);
+            margin: 15px; padding: 12px; border-radius: 12px;
+            font-weight: 700; text-align: center; font-size: 13px;
+            box-shadow: 0 4px 15px rgba(157, 78, 221, 0.3);
+        }
+        .gift-banner {
+            background: rgba(0, 229, 255, 0.1); border: 1px solid var(--secondary-neon);
+            margin: 0 15px 15px 15px; padding: 10px; border-radius: 12px;
+            display: flex; align-items: center; gap: 12px;
+        }
+        .gift-thumb { width: 55px; height: 55px; object-fit: cover; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); cursor: pointer; }
+        .gift-text { font-size: 12px; line-height: 1.4; }
+        .gift-text strong { color: var(--secondary-neon); display: block; font-size: 13px; }
+
+        .categories-scroller {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(11, 11, 14, 0.95); backdrop-filter: blur(10px);
+            padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+            display: flex; align-items: center;
+        }
+        .categories-scroller::after {
+            content: '➔'; position: absolute; right: 6px; color: var(--primary-neon);
+            font-size: 13px; pointer-events: none; opacity: 0.8;
+            animation: scrollHint 1.2s infinite ease-in-out;
+            background: linear-gradient(90deg, transparent, var(--bg-dark)); padding-left: 10px;
+        }
+        @keyframes scrollHint { 0%, 100% { transform: translateX(0); opacity: 0.4; } 50% { transform: translateX(4px); opacity: 1; } }
+        
+        .categories-list {
+            display: flex; overflow-x: auto; padding: 0 25px 0 15px; gap: 8px;
+            scrollbar-width: none; width: 100%;
+        }
+        .categories-list::-webkit-scrollbar { display: none; }
+        .cat-card {
+            flex-shrink: 0; padding: 10px 18px; background: var(--bg-card);
+            border: 1px solid #2c2c35; border-radius: 20px; color: var(--text-main);
+            font-size: 13px; font-weight: 800; cursor: pointer; transition: all 0.2s ease;
+        }
+        .cat-card.active {
+            background: linear-gradient(135deg, var(--primary-neon), #00b344);
+            color: #000; border-color: var(--primary-neon);
+            box-shadow: 0 4px 12px rgba(0, 255, 102, 0.25);
+        }
+
+        .app-view { display: none; padding: 15px; }
+        .app-view.active { display: block; }
+
+        .products-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 5px; }
+        .product-card {
+            background: var(--bg-card); border-radius: 20px; overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.05); display: flex; flex-direction: column;
+            transition: transform 0.2s;
+        }
+        .product-card:active { transform: scale(0.98); }
+        .product-img { width: 100%; height: 130px; object-fit: cover; background: #222; cursor: pointer; }
+        .product-info { padding: 12px; display: flex; flex-direction: column; flex-grow: 1; }
+        .product-name { font-size: 14px; font-weight: 700; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .product-desc { font-size: 11px; color: var(--text-hint); height: 32px; overflow: hidden; line-height: 1.3; margin-bottom: 10px; }
+        
+        .gram-selector {
+            display: flex; align-items: center; justify-content: space-between;
+            background: #222; border-radius: 12px; padding: 4px; margin-top: auto;
+        }
+        .gram-btn {
+            width: 32px; height: 32px; background: #333; border: none;
+            color: white; border-radius: 8px; font-size: 18px; font-weight: 700; cursor: pointer;
+        }
+        .gram-btn:active { background: #444; }
+        .gram-value { font-weight: 700; font-size: 14px; color: var(--primary-neon); }
+
+        .info-section { background: var(--bg-card); padding: 20px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 15px; }
+        .info-section h3 { color: var(--secondary-neon); margin-bottom: 10px; font-size: 18px; }
+        .info-section p { font-size: 14px; color: #d1d1d6; line-height: 1.5; margin-bottom: 10px; }
+        .alert-section { border-left: 4px solid var(--danger); background: rgba(255, 59, 48, 0.05); }
+        .papers-hosted-img { width: 100%; height: 190px; object-fit: cover; border-radius: 12px; margin: 15px 0; border: 1px solid rgba(255,255,255,0.1); cursor: pointer; }
+        .tg-link-btn { display: block; text-align: center; background: #0088cc; color: white; padding: 12px; border-radius: 10px; text-decoration: none; font-weight: bold; margin-top: 10px; font-size: 14px; }
+
+        .checkout-form { background: var(--bg-card); padding: 15px; border-radius: 16px; margin-top: 20px; border: 1px solid #333; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 12px; color: var(--text-hint); margin-bottom: 4px; font-weight: 600; }
+        .form-group input, .form-group select { width: 100%; padding: 12px; background: #222; border: 1px solid #444; border-radius: 10px; color: white; font-size: 14px; }
+        .form-group input:focus { border-color: var(--primary-neon); outline: none; }
+
+        .inline-check-box { background:#1c1c24; border:1px solid #333; padding:12px; border-radius:10px; margin-bottom:20px; }
+        .inline-check-box label { display:block; font-size:12px; color:var(--primary-neon); margin-bottom:6px; font-weight:bold; }
+        .inline-input-group { display:flex; gap:8px; }
+        .inline-input-group input { flex:1; padding:10px; background:#222; border:1px solid #444; border-radius:8px; color:white; font-size:14px; outline:none; }
+        .inline-input-group input:focus { border-color:var(--primary-neon); }
+        .inline-input-group button { padding:10px 15px; background:rgba(0,255,102,0.1); color:var(--primary-neon); border:1px solid var(--primary-neon); border-radius:8px; font-weight:bold; cursor:pointer; }
+        .inline-status { display:none; margin-top:10px; font-size:13px; line-height:1.4; padding:10px; border-radius:8px; }
+
+        .pay-option { display: flex; align-items: center; justify-content: space-between; padding: 12px; background: #222; border: 1px solid #444; border-radius: 10px; margin-bottom: 8px; cursor: pointer; }
+        .pay-option.active { border-color: var(--secondary-neon); background: rgba(0,229,255,0.05); }
+        .pay-badge { font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 700; }
+        .badge-crypto { background: #f0a500; color: #000; }
+        .badge-card { background: #0052ff; color: #fff; }
+        .badge-off { background: #555; color: #aaa; }
+
+        .review-card { background: var(--bg-card); padding: 15px; border-radius: 14px; margin-bottom: 10px; border-left: 4px solid var(--accent-purple); }
+        .review-stars { color: var(--warning); font-size: 14px; margin-bottom: 4px; }
+        .review-user { font-size: 12px; color: var(--text-hint); font-weight: bold; }
+
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; width: 100vw;
+            background: rgba(22, 22, 30, 0.96); backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-around; padding: 10px 0; z-index: 999;
+        }
+        .nav-tab {
+            background: none; border: none; color: var(--text-hint); display: flex; flex-direction: column; align-items: center; font-size: 12px; font-weight: 600; cursor: pointer; position: relative; width: 25%;
+        }
+        .nav-tab .icon { font-size: 22px; margin-bottom: 2px; }
+        .nav-tab.active { color: var(--primary-neon); }
+        .badge-cart-count { position: absolute; top: -2px; right: 20px; background: var(--danger); color: white; border-radius: 50%; width: 16px; height: 16px; font-size: 10px; display: flex; align-items: center; justify-content: center; }
+        .cart-summary-floating { background: var(--primary-neon); color: #000; font-weight: 800; padding: 14px; text-align: center; border-radius: 12px; margin-top: 15px; cursor: pointer; font-size: 16px; width: 100%; border: none; }
+
+        .lightbox-modal {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.9); z-index: 100000;
+            display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+        }
+        .lightbox-modal.active { opacity: 1; pointer-events: auto; }
+        .lightbox-content { max-width: 90%; max-height: 80%; border-radius: 12px; box-shadow: 0 0 30px rgba(255,255,255,0.1); }
+        .lightbox-close { position: absolute; top: 20px; right: 20px; font-size: 30px; color: white; cursor: pointer; font-weight: bold; }
+        
+        .success-message {
+            background: rgba(0, 255, 102, 0.1);
+            border: 1px solid var(--primary-neon);
+            color: var(--primary-neon);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 15px;
+            display: none;
+        }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <div class="lightbox-modal" id="lightbox" onclick="closeLightbox()">
+        <span class="lightbox-close">&times;</span>
+        <img class="lightbox-content" id="lightbox-img" src="" alt="Zoomed View" onclick="event.stopPropagation()">
+    </div>
+
+    <div class="top-controls-bar">
+        <select class="currency-select" id="currencySelect" onchange="changeCurrency(this.value)">
+            <option value="EUR">EUR (€)</option>
+            <option value="USD">USD ($)</option>
+            <option value="GBP">GBP (£)</option>
+            <option value="JPY">JPY (¥)</option>
+            <option value="RUB">RUB (₽)</option>
+        </select>
+
+        <div class="lang-selector">
+            <button class="lang-btn active" id="lang-btn-en" onclick="setLanguage('en')">EN</button>
+            <button class="lang-btn" id="lang-btn-it" onclick="setLanguage('it')">IT</button>
+            <button class="lang-btn" id="lang-btn-fr" onclick="setLanguage('fr')">FR</button>
+            <button class="lang-btn" id="lang-btn-de" onclick="setLanguage('de')">DE</button>
+            <button class="lang-btn" id="lang-btn-ru" onclick="setLanguage('ru')">RU</button>
+        </div>
+    </div>
+
+    <div class="brand-header">
+        <div class="main-logo-container" onclick="openLightbox('https://i.imgur.com/GO6zIdq.png')">
+            <img src="https://i.imgur.com/GO6zIdq.png" alt="Logo Plugten">
+        </div>
+        <h1>Plugten</h1>
+        <p id="txt-header-sub">Direct From Source • Delivery in 1 hour!</p>
+    </div>
+
+    <div class="promo-banner" id="txt-promo">
+        🔥 Min. Order 30€ + 10€ Shipping | FREE Shipping & Gifts from 50€ up!
+    </div>
+
+    <div class="gift-banner">
+        <img class="gift-thumb" src="https://i.imgur.com/7835lP2.jpg" alt="Gifts Showcase" onclick="openLightbox(this.src)">
+        <div class="gift-text">
+            <strong id="gift-title">🎁 FREE GIFTS</strong>
+            <span id="gift-desc">Clipper lighter, rolling papers and filters included free in every order from 50€!</span>
+        </div>
+    </div>
+
+    <div id="view-menu" class="app-view active">
+        <div class="categories-scroller">
+            <div class="categories-list" id="catList"></div>
+        </div>
+        <div id="productsDisplay"></div>
+    </div>
+
+    <div id="view-chat" class="app-view">
+        <h2 id="txt-cart-title" style="margin-bottom:15px;">🛒 Your Cart</h2>
+        <div class="success-message" id="orderSuccessMsg">✅ Order sent successfully! Cart cleared.</div>
+        <div id="cartItemsContainer"></div>
+        
+        <div class="checkout-form" id="checkoutFormBlock" style="display:none;">
+            <h3 id="txt-delivery-details" style="margin-bottom:15px; color:var(--primary-neon);">Delivery Details</h3>
+
+            <div class="inline-check-box">
+                <label id="lbl-check-cov">📍 CHECK INSTANT DELIVERY COVERAGE</label>
+                <div class="inline-input-group">
+                    <input type="text" id="inlineGateCity" placeholder="e.g. Rome, Milan, London...">
+                    <button id="btn-inline-check" onclick="checkInlineDelivery()">CHECK</button>
+                </div>
+                <div id="inlineDeliveryStatus" class="inline-status"></div>
+            </div>
+            
+            <div class="form-group">
+                <label id="lbl-city">CITY</label>
+                <input type="text" id="input-city" placeholder="">
+            </div>
+            <div class="form-group">
+                <label id="lbl-address">ADDRESS</label>
+                <input type="text" id="input-address" placeholder="">
+            </div>
+            <div class="form-group">
+                <label id="lbl-cap">ZIP CODE</label>
+                <input type="text" id="input-cap" placeholder="">
+            </div>
+            <div class="form-group">
+                <label id="lbl-time">PREFERRED DELIVERY TIME</label>
+                <select id="select-time">
+                    <option value="As soon as possible / ASAP" id="opt-asap">As soon as possible / ASAP</option>
+                    <option value="Express Shipping 24/48h (Wholesale Prices - PM us)" id="opt-ship">Express Shipping 24/48h (Wholesale Prices)</option>
+                    <option value="Specific Time Slot" id="opt-spec">Specific Time Slot (Write below)</option>
+                </select>
+                <input type="text" id="input-time-spec" placeholder="" style="margin-top:6px; display:none;">
+            </div>
+
+            <h3 id="txt-pay-title" style="margin-top:15px; margin-bottom:10px; color:var(--secondary-neon);">Payment Method</h3>
+            
+            <div class="pay-option active" id="pay-opt-crypto" onclick="setPaymentMethod('crypto')">
+                <div>
+                    <strong style="display:block;">Crypto (BTC, USDT, LTC, ETH)</strong>
+                    <small id="txt-crypto-sub">Receive direct payment address in chat</small>
+                </div>
+                <span class="pay-badge badge-crypto">CRYPTO</span>
+            </div>
+
+            <div class="pay-option" id="pay-opt-moonpay" onclick="setPaymentMethod('moonpay')">
+                <div>
+                    <strong style="display:block;">Credit / Debit Card (MoonPay)</strong>
+                    <small id="txt-moonpay-sub">We will guide you to buy Bitcoin instantly with card</small>
+                </div>
+                <span class="pay-badge badge-card">CARD VIA CRYPTO</span>
+            </div>
+
+            <div class="pay-option" id="pay-opt-paypal" onclick="setPaymentMethod('paypal')">
+                <div>
+                    <strong style="display:block; color:#aaa;" id="txt-paypal-head">PayPal</strong>
+                    <small id="txt-paypal-sub" style="color:#777;">Not always available. Ask in chat for approval</small>
+                </div>
+                <span class="pay-badge badge-off" id="badge-req">REQUEST AVAIL.</span>
+            </div>
+
+            <button class="cart-summary-floating" id="btn-submit-order" onclick="processOrderSend()">
+                CONFIRM AND SEND ORDER
+            </button>
+        </div>
+    </div>
+
+    <div id="view-info" class="app-view">
+        <div class="info-section alert-section">
+            <h3 style="color:var(--danger);" id="info-p0-t"></h3>
+            <p id="info-p0-d" style="color:#fff; font-weight: 500;"></p>
+        </div>
+        <div class="info-section">
+            <h3 id="info-p1-t"></h3>
+            <p id="info-p1-d"></p>
+        </div>
+        <div class="info-section">
+            <h3 id="info-p2-t"></h3>
+            <p id="info-p2-d"></p>
+        </div>
+        <div class="info-section">
+            <h3 id="info-p3-t"></h3>
+            <p id="info-p3-d"></p>
+            <img class="papers-hosted-img" src="https://i.imgur.com/7835lP2.jpg" alt="Accessories" onclick="openLightbox(this.src)">
+        </div>
+        <div class="info-section">
+            <h3 id="info-p4-t"></h3>
+            <p id="info-p4-d"></p>
+            <a href="https://t.me/Plugten" target="_blank" class="tg-link-btn" id="btn-contact-tg"></a>
+        </div>
+    </div>
+
+    <div id="view-reviews" class="app-view">
+        <h2 style="margin-bottom:5px;" id="txt-rev-title"></h2>
+        <p style="font-size:13px; color:var(--text-hint); margin-bottom:15px;" id="txt-rev-sub"></p>
+        <a href="https://t.me/PlugtenReviews" target="_blank" class="tg-link-btn" style="margin-bottom:20px; background:#0088cc;" id="btn-group-rev"></a>
+        <div id="reviewsContainer"></div>
+    </div>
+
+    <div class="bottom-nav">
+        <button class="nav-tab active" id="tab-btn-menu" onclick="switchTab('menu')">
+            <span class="icon">🌿</span>
+            <span id="tab-menu">Menu</span>
+        </button>
+        <button class="nav-tab" id="tab-btn-chat" onclick="switchTab('chat')">
+            <span class="icon">🛒</span>
+            <span id="tab-cart">Cart</span>
+            <span class="badge-cart-count" id="cartBadge" style="display:none;">0</span>
+        </button>
+        <button class="nav-tab" id="tab-btn-info" onclick="switchTab('info')">
+            <span class="icon">ℹ️</span>
+            <span id="tab-info">Info</span>
+        </button>
+        <button class="nav-tab" id="tab-btn-reviews" onclick="switchTab('reviews')">
+            <span class="icon">⭐</span>
+            <span id="tab-reviews">Reviews</span>
+        </button>
+    </div>
+
+    <script>
+        const tg = window.Telegram?.WebApp;
+        if (tg) { tg.expand(); tg.ready(); }
+
+        // Persistenza carrello
+        const STORAGE_KEY = 'plugten_cart_v1';
+        let cart = {};
+        
+        // Carica carrello da localStorage all'avvio
+        function loadCartFromStorage() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    cart = JSON.parse(saved);
+                    console.log('Cart loaded from storage:', cart);
+                }
+            } catch (e) {
+                console.error('Error loading cart:', e);
+                cart = {};
+            }
+        }
+        
+        // Salva carrello nel localStorage
+        function saveCartToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
+            } catch (e) {
+                console.error('Error saving cart:', e);
+            }
+        }
+        
+        // Svuota carrello completamente
+        function clearCart() {
+            cart = {};
+            saveCartToStorage();
+            updateCartUI();
+            // Aggiorna anche la visualizzazione prodotti per resettare i contatori
+            renderProducts(activeCategoryFilter);
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C')) || (e.ctrlKey && e.key === 'U')) {
+                e.preventDefault(); return false;
+            }
+        });
+        document.addEventListener('dragstart', function(e) { e.preventDefault(); });
+
+        function openLightbox(src) {
+            const lb = document.getElementById('lightbox');
+            const lbImg = document.getElementById('lightbox-img');
+            lbImg.src = src; lb.classList.add('active');
+        }
+        function closeLightbox() { document.getElementById('lightbox').classList.remove('active'); }
+
+        const currencyConfig = {
+            EUR: { symbol: '€', rate: 1.0 },
+            USD: { symbol: '$', rate: 1.08 },
+            GBP: { symbol: '£', rate: 0.85 },
+            JPY: { symbol: '¥', rate: 168.5 },
+            RUB: { symbol: '₽', rate: 98.2 }
+        };
+        let activeCurrency = 'EUR';
+
+        const i18n = {
+            en: {
+                all: "All Strains", checkCovTitle: "📍 CHECK INSTANT DELIVERY COVERAGE", btnCheck: "CHECK",
+                gateAlertErr: "Please write the name of your city!", gateStatusOk: "✅ <strong>DELIVERY AVAILABLE!</strong><br>Our instant network is fully operational in your area. Guaranteed delivery within 20-30 minutes from order confirmation.",
+                gateStatusErr: "❌ <strong>DELIVERY NOT AVAILABLE!</strong><br>The city name entered seems invalid or not covered by our rapid rider distribution network. Please check the spelling.",
+                sub: "Direct From Source • Delivery in 1 hour!", promo: "🔥 Min. Order 30€ + 10€ Shipping | FREE Shipping & Gifts from 50€ up!",
+                cart: "Cart", info: "Info", reviews: "Reviews", menu: "Menu", empty: "Your cart is empty. Add products from the Menu!",
+                city: "CITY", address: "ADDRESS", cap: "ZIP CODE", time: "PREFERRED DELIVERY TIME", pay: "Payment Method", confirm: "CONFIRM AND SEND ORDER",
+                giftT: "🎁 FREE GIFTS", giftD: "Clipper lighter, rolling papers and filters included free in every order from 50€!",
+                asap: "As soon as possible / ASAP", ship: "Express Shipping 24/48h (Wholesale Prices - PM us)", spec: "Specific Time Slot (Write below)",
+                p_city: "e.g. Rome, Milan, London...", p_address: "Street Name and Number", p_cap: "e.g. 00100, 20121...", p_spec: "e.g. Between 14:00 and 16:00",
+                delDetails: "Delivery Details", cryptoSub: "Receive direct payment address in chat", cardSub: "We will guide you to buy Bitcoin instantly with card",
+                ppSub: "Not always available. Ask in chat for approval", reqAvail: "REQUEST AVAIL.",
+                infT0: "⚠️ NO CASH ACCEPTED Policy (Upfront Payment Only)",
+                infD0: "We work exclusively with fully anonymous riders whom we prepay in crypto. We do not know their identities, and they arrive randomly to pick up your package and securely deliver it near your coordinates.<br><br>When the rider reaches the spot, they will contact you directly to guide you to the precise hideout (e.g., behind a pillar, under a car wheel, or a specific discrete point). This airtight process ensures that even if law enforcement is around, nothing can be connected to you or the rider. Our couriers are experts in discrete drop methodologies.<br><br><strong>Do not insist on cash payments. We make absolutely zero exceptions. No upfront payment, no order.</strong>",
+                infT1: "📦 Delivery Process & Wholesale Shipping", infD1: "We guarantee flash shipping and highly discreet local deliveries. Every package is hermetically vacuum-sealed, completely odorless, and showing no external branding.\n\n💡 WHOLESALE NOTICE: Orders selected with 24/48h Express Shipping operate under bulk/wholesale pricing structures and are significantly cheaper than instant local on-demand delivery. Please contact our operator in private for full details on wholesale price slashes.",
+                infT2: "💳 Accepted Payments", infD2: "We operate a fully secure network via protected transactions. We accept all major Cryptocurrencies. If you do not own crypto, our app guides you through instant purchase via MoonPay using your debit/credit card.",
+                infT3: "🌿 Premium Rolling Papers & Accessories", infD3: "We selected only the highest grade ultra-thin unbleached rolling papers and organic filters for our community, included as a standard asset in our distribution catalog.",
+                infT4: "💬 Direct Contact & Support", infD4: "Need help or have questions before ordering? Get in touch with our live operator on Telegram immediately.",
+                btnContact: "💬 Chat with @Plugten", revTitle: "Verified Customer Reviews", revSub: "Real reviews extracted directly from our live feed.", btnGroupRev: "⭐️ Open Telegram Reviews Group",
+                actPromo: "🎉 Min. Order met!", totEff: "Total Price", free: "FREE", shippingCostText: "Shipping", minOrderErr: "Minimum order is 30€! Please add more items.", fieldErr: "Please fill City, Address and ZIP code fields!",
+                discountTxt: "Quantity Discount",
+                orderSuccess: "✅ Order sent successfully! Cart cleared.",
+                cats: { flowers: "🌿 Weed", hash: "🍯 Hash", edibles: "🍫 Edibles", vapes: "💨 Vapes", mushrooms: "🍄 Mushrooms", prerolls: "🚬 Prerolls", special: "🔥 Special" },
+                revs: [
+                    {text: '"Delivery completed in less than two hours, crazy quality, flawless discrete packaging."', user: "@luca_pro - 2 days ago"},
+                    {text: '"Express package arrived in 24h. Wholesales prices are so cheap. Everything securely vacuum-packed."', user: "@mario_k - 5 days ago"},
+                    {text: '"Best shop. Prices drop significantly if you combine mixed strains, ordered 15g and saved a lot."', user: "@alex_terps - 1 week ago"}
+                ]
+            },
+            it: {
+                all: "Tutte le varietà", checkCovTitle: "📍 CONTROLLO COPERTURA DELIVERY", btnCheck: "VERIFICA",
+                gateAlertErr: "Per favore inserisci il nome della tua città!", gateStatusOk: "✅ <strong>DELIVERY DISPONIBILE!</strong><br>La nostra rete è completamente operativa nella tua zona. Consegna garantita in 20-30 minuti dalla conferma dell'ordine.",
+                gateStatusErr: "❌ <strong>CONSEGNA NON DISPONIBILE!</strong><br>Il nome della città inserito sembra non valido o non coperto dalla nostra rete rapida di rider. Controlla la digitazione.",
+                sub: "Direttamente alla Fonte • Consegna in 1 ora!", promo: "🔥 Ordine Minimo 30€ + 10€ Spedizione | Consegna GRATIS & Gift Cartine da 50€ in su!",
+                cart: "Carrello", info: "Info", reviews: "Recensioni", menu: "Menu", empty: "Il tuo carrello è vuoto. Aggiungi prodotti dal Menu!",
+                city: "CITTÀ", address: "INDIRIZZO", cap: "CAP", time: "ORARIO DI CONSEGNA PREFERITO", pay: "Metodo di Pagamento", confirm: "CONFERMA E INVIA ORDINE",
+                giftT: "🎁 REGALO COMPRESO", giftD: "Accendino Clipper, Cartine e Filtri inclusi gratis per ordini da 50€ in su!",
+                asap: "Appena possibile / ASAP", ship: "Spedizione Express 24/48h (Prezzi Ingrosso - Scrivici in PM)", spec: "Fascia Oraria Specifica (Scrivi sotto)",
+                p_city: "Es: Milano, Roma, Napoli...", p_address: "Via/Piazza e Numero Civico", p_cap: "Es: 00100, 20121...", p_spec: "Es: Tra le 14:00 e le 16:00",
+                delDetails: "Dati Spedizione / Consegna", cryptoSub: "Ricevi l'indirizzo esatto per il pagamento in chat", cardSub: "Ti guideremo su come comprare Bitcoin all'istante con carta",
+                ppSub: "Non sempre disponibile. Chiedi approvazione in chat", reqAvail: "RICHIESTA DISP.",
+                infT0: "⚠️ Politica NESSUN PAGAMENTO IN CONTANTI (Solo pagamento anticipato)",
+                infD0: "Lavoriamo esclusivamente con rider completamente anonimi che paghiamo in anticipo in crypto. Non conosciamo la loro identità, ed arrivano sul posto in modo casuale per lasciare il pacco e consegnarlo in totale sicurezza vicino alle tue coordinate.<br><br>Quando il rider raggiunge il punto stabilito, ti contatterà direttamente per guidarti al nascondiglio preciso (es. dietro un pilastro, sotto la ruota di un'auto o in un punto discreto specifico). Questo processo airtight assicura che anche in presenza di controlli, nulla possa essere ricollegato a te o al rider. I nostri corrieri sono esperti in metodologie di drop discreto.<br><br><strong>Non insistere per i pagamenti in contanti. Non facciamo assolutamente eccezioni. Nessun pagamento anticipato, nessun ordine.</strong>",
+                infT1: "📦 Processo di Delivery & Tariffe Ingrosso", infD1: "Garantiamo spedizioni flash e consegne locali ultrariservate. Ogni confezione è sigillata sotto vuoto in modo ermetico, completamente inodore e priva di branding esterno.\n\n💡 NOTA INGROSSO: Gli ordini spediti tramite Spedizione Express 24/48h beneficiano di tariffe stock/all'ingrosso drasticamente inferiori rispetto al delivery locale immediato. Scrivici in privato per ricevere informazioni aggiuntive sul listino ingrosso.",
+                infT2: "💳 Metodi di Pagamento Ammessi", infD2: "Gestiamo un network completamente sicuro tramite transazioni protette. Accettiamo le principali Criptovalute. Se non le possiedi, l'app ti guiderà all'acquisto istantaneo tramite MoonPay utilizzando la tua carta di credito o debito.",
+                infT3: "🌿 Cartine e Accessori Premium", infD3: "Abbiamo selezionato esclusivamente cartine ultra sottili non sbiancate e filtri organici di altissima qualità per la nostra community, inclusi come asset standard nel nostro catalogo di distribuzione.",
+                infT4: "💬 Contatto Diretto & Supporto", infD4: "Hai bisogno di aiuto o hai domande prima di ordinare? Mettiti immediatamente in contatto con il nostro operatore in diretta su Telegram.",
+                btnContact: "💬 Parla con @Plugten", revTitle: "Recensioni Verificate Clienti", revSub: "Recensioni reali estratte direttamente dal nostro canale.", btnGroupRev: "⭐️ Apri Gruppo Recensioni Telegram",
+                actPromo: "🎉 Minimo d'ordine raggiunto!", totEff: "Totale Effettivo", free: "GRATIS", shippingCostText: "Spedizione", minOrderErr: "L'ordine minimo è di 30€! Aggiungi altri prodotti.", fieldErr: "Compila i campi Obbligatori: Città, Indirizzo e CAP!",
+                discountTxt: "Sconto Quantità",
+                orderSuccess: "✅ Ordine inviato con successo! Carrello svuotato.",
+                cats: { flowers: "🌿 Weed", hash: "🍯 Hash", edibles: "🍫 Edibles", vapes: "💨 Vapes", mushrooms: "🍄 Mushrooms", prerolls: "🚬 Prerolls", special: "🔥 Special" },
+                revs: [
+                    {text: '"Consegna effettuata in meno di due ore, qualità della Gelato pazzesca, pacco anonimo perfetto."', user: "@luca_pro - 2 giorni fa"},
+                    {text: '"Spedizione arrivata in 24 ore. Prezzi ingrosso super convenienti rispetto al delivery. Tutto sigillato."', user: "@mario_k - 5 giorni fa"},
+                    {text: '"Top shop. I prezzi scendono se prendi grammi misti, ho fatto 15 grammi misti e ho risparmiato un sacco."', user: "@alex_terps - 1 settimana fa"}
+                ]
+            },
+            fr: {
+                all: "Toutes", checkCovTitle: "📍 VÉRIFIER LA COUVERTURE", btnCheck: "VÉRIFIER",
+                gateAlertErr: "S'il vous plaît écrivez le nom de votre ville!", gateStatusOk: "✅ <strong>LIVRAISON DISPONIBLE!</strong><br>Notre réseau instantané est pleinement opérationnel dans votre région. Livraison garantie en 20-30 minutes.",
+                gateStatusErr: "❌ <strong>LIVRAISON NON DISPONIBLE!</strong><br>Le nom de la ville semble invalide ou non couvert par notre réseau.",
+                sub: "Direct de la source • Livraison en 1 heure!", promo: "🔥 Min. 30€ + 10€ Expédition | Livraison GRATUITE & Cadeaux à partir de 50€!",
+                cart: "Panier", info: "Infos", reviews: "Avis", menu: "Menu", empty: "Votre panier est vide!",
+                city: "VILLE", address: "ADRESSE", cap: "CODE POSTAL", time: "HEURE DE LIVRAISON", pay: "Mode de paiement", confirm: "CONFIRMER LA COMMANDE",
+                giftT: "🎁 CADEAUX GRATUITS", giftD: "Briquet Clipper, feuilles et filtres inclus pour les commandes supérieures à 50€!",
+                asap: "Aussitôt que possible / ASAP", ship: "Livraison Express 24/48h (Prix de gros)", spec: "Créneau horaire spécifique (Écrire ci-dessous)",
+                p_city: "Ex: Paris, Lyon, Marseille...", p_address: "Nom de rue et Numéro", p_cap: "Ex: 75001, 69001...", p_spec: "Ex: Entre 14:00 et 16:00",
+                delDetails: "Détails de Livraison", cryptoSub: "Recevez l'adresse de paiement direct dans le chat", cardSub: "Nous vous guiderons pour acheter du Bitcoin instantanément",
+                ppSub: "Pas toujours disponible. Demandez confirmation dans le chat", reqAvail: "SUR DEMANDE",
+                infT0: "⚠️ Politique AUCUN PAIEMENT EN ESPÈCES (Paiement anticipé uniquement)",
+                infD0: "Nous travaillons exclusivement avec des livreurs totalement anonymes que nous prépayons en crypto. Nous ne connaissons pas leur identité, et ils arrivent de manière aléatoire pour récupérer et livrer votre colis en toute sécurité près de vos coordonnées.<br><br>Lorsque le livreur arrive sur place, il vous contactera pour vous guider vers la cachette précise (ex: derrière un pilier, sous une roue de voiture). Ce processus hermétique garantit que même en présence des forces de l'ordre, rien ne peut être relié à vous ou au livreur. Nos coursiers sont des experts en méthodes de dépôt discret.<br><br><strong>N'insistez pas pour les paiements en espèces. Nous ne faisons absolument aucune exception. Pas de paiement anticipé, pas de commande.</strong>",
+                infT1: "📦 Processus de Livraison & Prix de Gros", infD1: "Nous garantissons des expéditions flash et des livraisons locales ultra-discrètes. Chaque colis est scellé sous vide de manière hermétique, totalement inodore et sans marque extérieure.\n\n💡 AVIS DE GROS: Les commandes avec Expédition Express 24/48h bénéficient de tarifs de gros considérablement réduits par rapport à la livraison locale immédiate. Contactez notre opérateur en privé pour plus de détails.",
+                infT2: "💳 Paiements Acceptés", infD2: "Nous opérons un réseau entièrement sécurisé via des transactions protégées. Nous acceptons toutes les principales crypto-monnaies. Si vous n'en possédez pas, l'application vous guidera pour un achat instantané via MoonPay avec votre carte bancaire.",
+                infT3: "🌿 Feuilles et Accessoires Premium", infD3: "Nous avons sélectionné uniquement des feuilles à rouler ultrafines non blanchies et des filtres organiques de la plus haute qualité, inclus en standard dans notre catalogue.",
+                infT4: "💬 Contact Direct & Support", infD4: "Besoin d'aide ou de questions avant de commander ? Contactez immédiatement notre opérateur en direct sur Telegram.",
+                btnContact: "💬 Discuter avec @Plugten", revTitle: "Avis Clients Vérifiés", revSub: "Vrais avis extraits directement de notre flux en direct.", btnGroupRev: "⭐️ Ouvrir le groupe d'avis Telegram",
+                actPromo: "🎉 Min. Commandé!", totEff: "Prix Total", free: "GRATUIT", shippingCostText: "Expédition", minOrderErr: "Commande minimum: 30€!", fieldErr: "Veuillez remplir tous les champs!",
+                discountTxt: "Remise quantité",
+                orderSuccess: "✅ Commande envoyée avec succès! Panier vidé.",
+                cats: { flowers: "🌿 Weed", hash: "🍯 Hash", edibles: "🍫 Edibles", vapes: "💨 Vapes", mushrooms: "🍄 Mushrooms", prerolls: "🚬 Prerolls", special: "🔥 Special" },
+                revs: [
+                    {text: '"Livraison en moins de deux heures, qualité folle, emballage discret parfait."', user: "@luca_pro - il y a 2 jours"},
+                    {text: '"Colis express arrivé en 24h. Prix de gros très avantageux. Tout sous vide."', user: "@mario_k - il y a 5 jours"},
+                    {text: '"Meilleur shop. Les prix baissent si vous mélangez les souches, j\'ai commandé 15g et économisé beaucoup."', user: "@alex_terps - il y a 1 semaine"}
+                ]
+            },
+            de: {
+                all: "Alle", checkCovTitle: "📍 LIEFERABDECKUNG PRÜFEN", btnCheck: "PRÜFEN",
+                gateAlertErr: "Bitte schreiben Sie den Namen Ihrer Stadt!", gateStatusOk: "✅ <strong>LIEFERUNG VERFÜGBAR!</strong><br>Unser Netzwerk ist in Ihrer Region voll einsatzbereit. Lieferung innerhalb von 20-30 Minuten garantiert.",
+                gateStatusErr: "❌ <strong>LIEFERUNG NICHT VERFÜGBAR!</strong><br>Ungültiger Stadtname oder nicht von unserem Netzwerk abgedeckt.",
+                sub: "Direkt von der Quelle • Lieferung in 1 Std!", promo: "🔥 Mindestbestellwert 30€ + 10€ Versand | KOSTENLOSER Versand ab 50€!",
+                cart: "Warenkorb", info: "Info", reviews: "Bewertungen", menu: "Menü", empty: "Ihr Warenkorb ist leer!",
+                city: "STADT", address: "ADRESSE", cap: "PLZ", time: "LIEFERZEIT", pay: "Zahlungsmethode", confirm: "BESTELLUNG BESTÄTIGEN",
+                giftT: "🎁 GRATIS GESCHENKE", giftD: "Clipper Feuerzeug, Blättchen und Filter kostenlos ab 50€ Bestellwert!",
+                asap: "Schnellstmöglich / ASAP", ship: "Expressversand 24/48h (Großhandelspreise)", spec: "Spezifisches Zeitfenster (Unten eintragen)",
+                p_city: "z.B. Berlin, München, Hamburg...", p_address: "Straße und Hausnummer", p_cap: "z.B. 10115, 80331...", p_spec: "z.B. Zwischen 14:00 und 16:00",
+                delDetails: "Lieferdetails", cryptoSub: "Erhalten Sie die Zahlungsadresse direkt im Chat", cardSub: "Wir zeigen Ihnen, wie Sie BTC sofort mit Karte kaufen",
+                ppSub: "Nicht immer verfügbar. Fragen Sie im Chat nach", reqAvail: "AUF ANFRAGE",
+                infT0: "⚠️ KEINE BARZAHLUNG AKZEPTIERT (Nur Vorkasse)",
+                infD0: "Wir arbeiten ausschließlich mit völlig anonymen Fahrern zusammen, die wir im Voraus in Krypto bezahlen. Wir kennen ihre Identität nicht. Sie holen das Paket ab und liefern es sicher in der Nähe Ihrer Koordinaten ab.<br><br>Wenn der Fahrer den Ort erreicht, wird er Sie direkt kontaktieren, um Sie zum genauen Versteck zu führen (z. B. hinter einer Säule, unter einem Autoreifen). Dieser absolut dichte Prozess stellt sicher, dass selbst bei Polizeikontrollen nichts mit Ihnen oder dem Fahrer in Verbindung gebracht werden kann. Unsere Kuriere sind Experten für diskrete Übergabemethoden.<br><br><strong>Bestehen Sie nicht auf Barzahlung. Wir machen absolut keine Ausnahmen. Keine Vorkasse, keine Bestellung.</strong>",
+                infT1: "📦 Lieferprozess & Großhandelspreise", infD1: "Wir garantieren blitzschnellen Versand und äußerst diskrete lokale Lieferungen. Jedes Paket ist hermetisch vakuumversiegelt, völlig geruchlos und weist keine äußeren Marken auf.\n\n💡 GROSSHANDELSHINWEIS: Bestellungen mit 24/48h Expressversand profitieren von Großhandelspreisen, die deutlich günstiger sind als die sofortige lokale Lieferung. Kontaktieren Sie unseren Operator für Details.",
+                infT2: "💳 Akzeptierte Zahlungen", infD2: "Wir betreiben ein absolut sicheres Netzwerk über geschützte Transaktionen. Wir akzeptieren alle gängigen Kryptowährungen. Wenn Sie keine besitzen, führt Sie unsere App durch den sofortigen Kauf per MoonPay mit Ihrer Debit-/Kreditkarte.",
+                infT3: "🌿 Premium Blättchen & Zubehör", infD3: "Wir haben nur die hochwertigsten, ultradünnen, ungebleichten Blättchen und Bio-Filter für unsere Community ausgewählt, die standardmäßig in unserem Katalog enthalten sind.",
+                infT4: "💬 Direkter Kontakt & Support", infD4: "Brauchen Sie Hilfe oder haben Fragen vor der Bestellung? Kontaktieren Sie sofort unseren Live-Operator auf Telegram.",
+                btnContact: "💬 Chat mit @Plugten", revTitle: "Verifizierte Kundenbewertungen", revSub: "Echte Bewertungen direkt aus unserem Live-Feed.", btnGroupRev: "⭐️ Telegram-Bewertungsgruppe öffnen",
+                actPromo: "🎉 Min. erreicht!", totEff: "Gesamtpreis", free: "KOSTENLOS", shippingCostText: "Versandkosten", minOrderErr: "Mindestbestellwert 30€!", fieldErr: "Bitte füllen Sie alle Felder aus!",
+                discountTxt: "Mengenrabatt",
+                orderSuccess: "✅ Bestellung erfolgreich gesendet! Warenkorb geleert.",
+                cats: { flowers: "🌿 Weed", hash: "🍯 Hash", edibles: "🍫 Edibles", vapes: "💨 Vapes", mushrooms: "🍄 Mushrooms", prerolls: "🚬 Prerolls", special: "🔥 Special" },
+                revs: [
+                    {text: '"Lieferung in weniger als zwei Stunden, verrückte Qualität, makellose diskrete Verpackung."', user: "@luca_pro - vor 2 Tagen"},
+                    {text: '"Express-Paket in 24h angekommen. Großhandelspreise sehr günstig. Alles vakuumversiegelt."', user: "@mario_k - vor 5 Tagen"},
+                    {text: '"Bester Shop. Preise sinken bei gemischten Sorten, habe 15g bestellt und viel gespart."', user: "@alex_terps - vor 1 Woche"}
+                ]
+            },
+            ru: {
+                all: "Все", checkCovTitle: "📍 ПРОВЕРКА ЗОНЫ ДОСТАВКИ", btnCheck: "ПРОВЕРИТЬ",
+                gateAlertErr: "Пожалуйста, напишите название вашего города!", gateStatusOk: "✅ <strong>ДОСТАВКА ДОСТУПНА!</strong><br>Наша сеть полностью функционирует в вашем районе. Доставка гарантирована в течение 20-30 минут.",
+                gateStatusErr: "❌ <strong>ДОСТАВКА НЕДОСТУПНА!</strong><br>Неверное название города или регион не поддерживается.",
+                sub: "Прямые поставки • Доставка за 1 час!", promo: "🔥 Мин. заказ 30€ + 10€ Доставка | БЕСПЛАТНО от 50€ + Подарки!",
+                cart: "Корзина", info: "Инфо", reviews: "Отзывы", menu: "Меню", empty: "Ваша корзина пуста!",
+                city: "ГОРОД", address: "АДРЕС", cap: "ИНДЕКС", time: "ВРЕМЯ ДОСТАВКИ", pay: "Способ оплаты", confirm: "ПОДТВЕРДИТЬ ЗАКАЗ",
+                giftT: "🎁 БЕСПЛАТНЫЕ ПОДАРКИ", giftD: "Зажигалка Clipper, бумага и фильтры бесплатно при заказе от 50€!",
+                asap: "Как можно скорее / ASAP", ship: "Экспресс-доставка 24/48ч (Оптовые цены)", spec: "Указать время (напишите ниже)",
+                p_city: "Пример: Москва, СПБ, Милан...", p_address: "Улица и номер дома", p_cap: "Пример: 101000, 190000...", p_spec: "Пример: Между 14:00 и 16:00",
+                delDetails: "Данные доставки", cryptoSub: "Получите точный адрес для оплаты в чате", cardSub: "Мы поможем вам мгновенно купить Биткоин с карты",
+                ppSub: "Доступно не всегда. Уточняйте у оператора в чате", reqAvail: "ПО ЗАПРОСУ",
+                infT0: "⚠️ НАЛИЧНЫЕ НЕ ПРИНИМАЮТСЯ (Только предоплата)",
+                infD0: "Мы работаем исключительно с полностью анонимными курьерами, которым мы заранее платим в криптовалюте. Мы не знаем их личностей. Они забирают посылку и безопасно доставляют ее по вашим координатам.<br><br>Когда курьер прибудет на место, он свяжется с вами, чтобы указать точный тайник (например, за столбом, под колесом машины). Этот герметичный процесс гарантирует, что даже при наличии правоохранительных органов ничего не будет связано с вами или курьером. Наши курьеры — эксперты в методах скрытой закладки.<br><br><strong>Не настаивайте на оплате наличными. Мы не делаем никаких исключений. Нет предоплаты — нет заказа.</strong>",
+                infT1: "📦 Доставка и оптовые цены", infD1: "Мы гарантируем молниеносную отправку и крайне осторожную местную доставку. Каждая посылка герметично запечатана в вакуум, абсолютно без запаха и без внешних брендов.\n\n💡 УВЕДОМЛЕНИЕ ОБ ОПТЕ: Заказы с экспресс-доставкой 24/48ч отправляются по оптовым ценам, что значительно дешевле местной доставки. Свяжитесь с оператором в ЛС для деталей.",
+                infT2: "💳 Способы оплаты", infD2: "Мы используем полностью безопасную сеть через защищенные транзакции. Мы принимаем все основные криптовалюты. Если у вас их нет, наше приложение поможет вам мгновенно купить их через MoonPay с помощью вашей карты.",
+                infT3: "🌿 Бумага и аксессуары премиум-класса", infD3: "Мы выбрали для нашего сообщества только сверхтонкую неотбеленную бумагу высшего качества и органические фильтры, которые включены в наш каталог по умолчанию.",
+                infT4: "💬 Прямая связь и поддержка", infD4: "Нужна помощь или есть вопросы перед заказом? Немедленно свяжитесь с нашим оператором в Telegram.",
+                btnContact: "💬 Написать @Plugten", revTitle: "Проверенные отзывы клиентов", revSub: "Реальные отзывы, взятые напрямую из нашего канала.", btnGroupRev: "⭐️ Открыть группу с отзывами",
+                actPromo: "🎉 Мин. заказ достигнут!", totEff: "Итоговая цена", free: "БЕСПЛАТНО", shippingCostText: "Доставка", minOrderErr: "Минимальный заказ 30€!", fieldErr: "Заполните все поля!",
+                discountTxt: "Скидка за количество",
+                orderSuccess: "✅ Заказ успешно отправлен! Корзина очищена.",
+                cats: { flowers: "🌿 Weed", hash: "🍯 Hash", edibles: "🍫 Edibles", vapes: "💨 Vapes", mushrooms: "🍄 Mushrooms", prerolls: "🚬 Prerolls", special: "🔥 Special" },
+                revs: [
+                    {text: '"Доставка менее чем за два часа, безумное качество, безупречная анонимная упаковка."', user: "@luca_pro - 2 дня назад"},
+                    {text: '"Экспресс-посылка прибыла за 24 часа. Оптовые цены очень выгодные. Все в вакууме."', user: "@mario_k - 5 дней назад"},
+                    {text: '"Лучший магазин. Цены снижаются при смешанных сортах, заказал 15г и сэкономил много."', user: "@alex_terps - неделю назад"}
+                ]
+            }
+        };
+
+        let currentLang = 'en'; 
+        let currentSelectedPayment = 'crypto';
+        let activeCategoryFilter = 'all';
+
+        const productsData = [
+            { id: "f1", name: "Gelato", category: "flowers", price: 12, img: "https://i.imgur.com/GSeL6SZ.jpg", desc: "Premium Indoor • 27% THC • Sweet & Creamy", isGramAsset: true },
+            { id: "f2", name: "Runtz", category: "flowers", price: 12, img: "https://i.imgur.com/dHdgIK4.jpg", desc: "Premium Indoor • 26% THC • Fruity & Potent", isGramAsset: true },
+            { id: "f3", name: "Snow Cone", category: "flowers", price: 12, img: "https://i.imgur.com/FkxOkma.jpg", desc: "Premium Indoor • 25% THC • Frosty & Fresh", isGramAsset: true },
+            { id: "f4", name: "Purple Platinum", category: "flowers", price: 12, img: "https://i.imgur.com/I34SWCY.jpg", desc: "Premium Indoor • 28% THC • Grape & Berry", isGramAsset: true },
+            { id: "f5", name: "Moonrock", category: "flowers", price: 12, img: "https://i.imgur.com/uq57Q5R.jpg", desc: "Premium Indoor • 29% THC • Ultra Potent Rocks", isGramAsset: true },
+            { id: "f6", name: "Cookies", category: "flowers", price: 12, img: "https://i.imgur.com/eUUDbVv.jpg", desc: "Premium Indoor • 26% THC • Sweet & Earthy", isGramAsset: true },
+            { id: "f7", name: "Green Crack", category: "flowers", price: 12, img: "https://i.imgur.com/N9veHSX.jpg", desc: "Premium Indoor • 25% THC • Energetic & Citrus", isGramAsset: true },
+            { id: "f8", name: "White Widow", category: "flowers", price: 12, img: "https://i.imgur.com/BwHfHbE.jpg", desc: "Premium Indoor • 26% THC • Classic Balanced", isGramAsset: true },
+            { id: "f9", name: "Lemon Cherry", category: "flowers", price: 12, img: "https://i.imgur.com/TwGSr4q.jpg", desc: "Premium Indoor • 27% THC • Citrus & Sweet Blend", isGramAsset: true },
+            { id: "f10", name: "Blue Dream", category: "flowers", price: 12, img: "https://i.imgur.com/QM2YT92.jpg", desc: "Premium Indoor • 25% THC • Berry & Herbal Notes", isGramAsset: true },
+            { id: "f11", name: "Northern Lights", category: "flowers", price: 12, img: "https://i.imgur.com/EOBnvh2.jpg", desc: "Premium Indoor • 26% THC • Spicy Exotic Taste", isGramAsset: true },
+            { id: "f12", name: "Sour Diesel", category: "flowers", price: 12, img: "https://i.imgur.com/pS5sukI.jpg", desc: "Premium Indoor • 27% THC • Pungent & Fuel aroma", isGramAsset: true },
+            { id: "f13", name: "Rainbow Zaza", category: "flowers", price: 12, img: "https://i.imgur.com/Zi019co.jpg", desc: "Premium Indoor • 28% THC • Colorful & Potent", isGramAsset: true },
+            { id: "f14", name: "Bubblegum Gusher", category: "flowers", price: 12, img: "https://i.imgur.com/MhDwfmI.jpg", desc: "Premium Indoor • 26% THC • Candy Sweet Profile", isGramAsset: true },
+            { id: "f15", name: "Premium Selection (Wholesale)", category: "flowers", price: 4000, img: "https://i.imgur.com/BtdgyqR.jpg", desc: "Starts at 4000€ • Ask for Strain", isGramAsset: false, unit: "kg" },
+            { id: "h1", name: "Moroccan Dry", category: "hash", price: 10, img: "https://i.imgur.com/JazOzhP.jpg", desc: "Traditional Sift • 35% THC • Classic Pressed", isGramAsset: true },
+            { id: "h2", name: "Frozen Sift FB", category: "hash", price: 15, img: "https://i.imgur.com/ik7mUV1.jpg", desc: "Full Bubble Extr. • 50% THC • Melting Quality", isGramAsset: true },
+            { id: "h3", name: "Premium Hash Selection", category: "hash", price: 10, img: "https://i.imgur.com/qRsKYsW.jpg", desc: "Various Imports • Ask stock variations in chat", isGramAsset: true },
+            { id: "e1", name: "THC Edibles 40mg", category: "edibles", price: 40, img: "https://i.imgur.com/7ADKVgB.jpg", desc: "Precise Lab-Dosed Gummy Pack • 40mg THC total", isGramAsset: false },
+            { id: "e2", name: "THC Edibles 60mg", category: "edibles", price: 60, img: "https://i.imgur.com/5WGtdFe.jpg", desc: "High Potency Bars/Gummies • Experienced Users Only", isGramAsset: false },
+            { id: "v1", name: "Zkittlez Vape", category: "vapes", price: 65, img: "https://i.imgur.com/9g0YRHN.jpg", desc: "0.5ml • 85% THC Distillate • Brands: MUHAMEDS / STIIIZY", isGramAsset: false },
+            { id: "v2", name: "Runtz / Cookie Vape", category: "vapes", price: 65, img: "https://i.imgur.com/apvap5v.jpg", desc: "0.5ml • 85% THC Creamy Taste • Brands: WHOLEMELT / Switch", isGramAsset: false },
+            { id: "v3", name: "Blue Dream Vape", category: "vapes", price: 65, img: "https://i.imgur.com/ZGR6c0x.jpg", desc: "0.5ml • 85% THC Smooth Pull • Brands: Imking / Rug Zar", isGramAsset: false },
+            { id: "v4", name: "Amnesia Vape", category: "vapes", price: 65, img: "https://i.imgur.com/1Ynle57.jpg", desc: "0.5ml • 85% THC Pure Terps • Brands: Boutique Switch", isGramAsset: false },
+            { id: "m1", name: "Albinos / Golden Teacher", category: "mushrooms", price: 8, img: "https://i.imgur.com/YgLYT8t.jpg", desc: "Psilocybin Mushrooms • Dry Shrooms • Potent Trip", isGramAsset: true },
+            { id: "m2", name: "Purple Mystic / Lion's Mane", category: "mushrooms", price: 8, img: "https://i.imgur.com/mzoaONo.jpg", desc: "Psilocybin & Organic Strains Blend • High Quality", isGramAsset: true },
+            { id: "p1", name: "Standard Prerolls", category: "prerolls", price: 15, img: "https://i.imgur.com/7835lP2.jpg", desc: "Moon Rocket / Cali Woods / Packwood Selection", isGramAsset: false },
+            { id: "p2", name: "Baby Jeeter Infused", category: "prerolls", price: 30, img: "https://i.imgur.com/ZqGSpGM.jpg", desc: "Kief Infused Joint • High Potency Premium Brand", isGramAsset: false },
+            { id: "s1", name: "❄️ Cocaine Pure", category: "special", price: 80, img: "https://i.imgur.com/6sEzcSq.jpg", desc: "Pure Fishscale Crystals • Uncut Colombian 1g", isGramAsset: true },
+            { id: "s2", name: "🧪 LSD Liquid", category: "special", price: 90, img: "https://i.imgur.com/VXq51eZ.jpg", desc: "Liquid Dropper Bottle • 1ml • Ultra Pure 200µg", isGramAsset: false },
+            { id: "s3", name: "💎 Crystal Meth", category: "special", price: 50, img: "https://i.imgur.com/qFNns3S.jpg", desc: "Glass Ice Quality Shards • Purity Tested 1g", isGramAsset: true },
+            { id: "s4", name: "💊 MDMA Crystals/Pills", category: "special", price: 60, img: "https://i.imgur.com/0U169zB.jpg", desc: "High Purity Dutch Quality MDMA • Crystals or Pills", isGramAsset: false }
+        ];
+
+        // Carica carrello all'avvio
+        loadCartFromStorage();
+
+        function checkInlineDelivery() {
+            const cityInput = document.getElementById('inlineGateCity').value.trim();
+            const dict = i18n[currentLang];
+            const statusBox = document.getElementById('inlineDeliveryStatus');
+
+            if (!cityInput) {
+                alert(dict.gateAlertErr); return;
+            }
+
+            const lowerCity = cityInput.toLowerCase();
+            const genericGibberish = /^[bcdfghjklmnpqrstvwxyz]+$/i.test(lowerCity) || lowerCity.length < 3;
+            
+            statusBox.style.display = 'block';
+            if (genericGibberish) {
+                statusBox.innerHTML = dict.gateStatusErr;
+                statusBox.style.background = 'rgba(255, 59, 48, 0.1)';
+                statusBox.style.border = '1px solid var(--danger)';
+                statusBox.style.color = '#fff';
+            } else {
+                statusBox.innerHTML = dict.gateStatusOk;
+                statusBox.style.background = 'rgba(0, 255, 102, 0.1)';
+                statusBox.style.border = '1px solid var(--primary-neon)';
+                statusBox.style.color = '#fff';
+                document.getElementById('input-city').value = cityInput.toUpperCase();
+            }
+        }
+
+        function changeCurrency(val) {
+            activeCurrency = val; renderProducts(activeCategoryFilter); renderCartPage();
+        }
+
+        function getConvertedPrice(baseEurPrice) {
+            return Math.round((baseEurPrice * currencyConfig[activeCurrency].rate) * 100) / 100;
+        }
+
+        function getConvertedPriceStr(baseEurPrice) {
+            const cfg = currencyConfig[activeCurrency];
+            return `${cfg.symbol}${getConvertedPrice(baseEurPrice).toFixed(2)}`;
+        }
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            document.querySelectorAll('.lang-selector .lang-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`lang-btn-${lang}`).classList.add('active');
+
+            const dict = i18n[lang];
+            
+            document.getElementById('txt-header-sub').innerText = dict.sub;
+            document.getElementById('txt-promo').innerText = dict.promo;
+            document.getElementById('gift-title').innerText = dict.giftT;
+            document.getElementById('gift-desc').innerText = dict.giftD;
+            
+            document.getElementById('tab-menu').innerText = dict.menu;
+            document.getElementById('tab-cart').innerText = dict.cart;
+            document.getElementById('tab-info').innerText = dict.info;
+            document.getElementById('tab-reviews').innerText = dict.reviews;
+
+            document.getElementById('txt-cart-title').innerText = `🛒 ${dict.cart}`;
+            document.getElementById('txt-delivery-details').innerText = dict.delDetails;
+            document.getElementById('lbl-city').innerText = dict.city;
+            document.getElementById('input-city').placeholder = dict.p_city;
+            document.getElementById('lbl-address').innerText = dict.address;
+            document.getElementById('input-address').placeholder = dict.p_address;
+            document.getElementById('lbl-cap').innerText = dict.cap;
+            document.getElementById('input-cap').placeholder = dict.p_cap || "";
+            document.getElementById('lbl-time').innerText = dict.time;
+
+            document.getElementById('lbl-check-cov').innerText = dict.checkCovTitle;
+            document.getElementById('inlineGateCity').placeholder = dict.p_city;
+            document.getElementById('btn-inline-check').innerText = dict.btnCheck;
+
+            if(document.getElementById('inlineDeliveryStatus').style.display === 'block') {
+                if (document.getElementById('inlineDeliveryStatus').innerHTML.includes('❌')) {
+                    document.getElementById('inlineDeliveryStatus').innerHTML = dict.gateStatusErr;
+                } else {
+                    document.getElementById('inlineDeliveryStatus').innerHTML = dict.gateStatusOk;
+                }
+            }
+            
+            document.getElementById('opt-asap').innerText = dict.asap;
+            document.getElementById('opt-ship').innerText = dict.ship;
+            document.getElementById('opt-spec').innerText = dict.spec;
+            document.getElementById('input-time-spec').placeholder = dict.p_spec;
+            
+            document.getElementById('txt-pay-title').innerText = dict.pay;
+            document.getElementById('txt-crypto-sub').innerText = dict.cryptoSub;
+            document.getElementById('txt-moonpay-sub').innerText = dict.cardSub;
+            document.getElementById('txt-paypal-sub').innerText = dict.ppSub;
+            document.getElementById('badge-req').innerText = dict.reqAvail;
+            document.getElementById('btn-submit-order').innerText = dict.confirm;
+
+            document.getElementById('info-p0-t').innerText = dict.infT0;
+            document.getElementById('info-p0-d').innerHTML = dict.infD0;
+            document.getElementById('info-p1-t').innerText = dict.infT1;
+            document.getElementById('info-p1-d').innerText = dict.infD1;
+            document.getElementById('info-p2-t').innerText = dict.infT2;
+            document.getElementById('info-p2-d').innerText = dict.infD2;
+            document.getElementById('info-p3-t').innerText = dict.infT3;
+            document.getElementById('info-p3-d').innerText = dict.infD3;
+            document.getElementById('info-p4-t').innerText = dict.infT4;
+            document.getElementById('info-p4-d').innerText = dict.infD4;
+            document.getElementById('btn-contact-tg').innerText = dict.btnContact;
+
+            document.getElementById('txt-rev-title').innerText = dict.revTitle;
+            document.getElementById('txt-rev-sub').innerText = dict.revSub;
+            document.getElementById('btn-group-rev').innerText = dict.btnGroupRev;
+
+            // Aggiorna messaggio successo se presente
+            const successMsg = document.getElementById('orderSuccessMsg');
+            if (successMsg) successMsg.innerText = dict.orderSuccess;
+
+            const revBlock = document.getElementById('reviewsContainer');
+            revBlock.innerHTML = '';
+            if (dict.revs && Array.isArray(dict.revs)) {
+                dict.revs.forEach(r => {
+                    revBlock.innerHTML += `
+                        <div class="review-card">
+                            <div class="review-stars">★★★★★</div>
+                            <p>${r.text}</p>
+                            <div class="review-user">${r.user}</div>
+                        </div>
+                    `;
+                });
+            }
+
+            renderCategoryTabs(); renderProducts(activeCategoryFilter); updateCartUI();
+        }
+
+        function renderCategoryTabs() {
+            const container = document.getElementById('catList'); container.innerHTML = '';
+            
+            const allCard = document.createElement('div');
+            allCard.className = `cat-card ${activeCategoryFilter === 'all' ? 'active' : ''}`;
+            allCard.innerText = i18n[currentLang].all;
+            allCard.onclick = () => {
+                activeCategoryFilter = 'all';
+                document.querySelectorAll('.cat-card').forEach(c => c.classList.remove('active'));
+                allCard.classList.add('active'); renderProducts('all');
+            };
+            container.appendChild(allCard);
+
+            Object.keys(i18n[currentLang].cats).forEach(key => {
+                const card = document.createElement('div');
+                card.className = `cat-card ${key === activeCategoryFilter ? 'active' : ''}`;
+                card.innerText = i18n[currentLang].cats[key];
+                card.onclick = () => {
+                    activeCategoryFilter = key;
+                    document.querySelectorAll('.cat-card').forEach(c => c.classList.remove('active'));
+                    card.classList.add('active'); renderProducts(key);
+                };
+                container.appendChild(card);
+            });
+        }
+
+        function renderProducts(filterCategory) {
+            const container = document.getElementById('productsDisplay'); container.innerHTML = '';
+            const grid = document.createElement('div'); grid.className = 'products-grid';
+
+            const sourceArray = filterCategory === 'all' ? productsData : productsData.filter(p => p.category === filterCategory);
+
+            sourceArray.forEach(p => {
+                const qty = cart[p.id] || 0;
+                const unitLabel = p.unit ? p.unit : (p.isGramAsset ? 'g' : 'pz');
+                
+                const card = document.createElement('div'); card.className = 'product-card';
+                card.innerHTML = `
+                    <img class="product-img" src="${p.img}" alt="${p.name}" onclick="openLightbox(this.src)">
+                    <div class="product-info">
+                        <div class="product-name">${p.name}</div>
+                        <div class="product-desc">${p.desc}</div>
+                        <div class="gram-selector">
+                            <button class="gram-btn" onclick="modifyQty('${p.id}', -1)">-</button>
+                            <span class="gram-value" id="qty-${p.id}">${qty}${unitLabel}</span>
+                            <button class="gram-btn" onclick="modifyQty('${p.id}', 1)">+</button>
+                        </div>
+                        <div style="font-size:14px; font-weight:bold; color:var(--primary-neon); margin-top:8px; text-align:center;">
+                            ${getConvertedPriceStr(p.price)}/${unitLabel}
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+            container.appendChild(grid);
+        }
+
+        function modifyQty(id, change) {
+            const p = productsData.find(prod => prod.id === id);
+            if (!p) {
+                console.error('Product not found:', id);
+                return;
+            }
+            
+            let current = cart[id] || 0; 
+            current += change;
+            
+            if (current <= 0) { 
+                delete cart[id]; 
+                current = 0; 
+            } else { 
+                cart[id] = current; 
+            }
+            
+            // Salva nel localStorage
+            saveCartToStorage();
+            
+            const unitLabel = p.unit ? p.unit : (p.isGramAsset ? 'g' : 'pz');
+            const el = document.getElementById(`qty-${id}`);
+            if (el) el.innerText = `${current}${unitLabel}`;
+            updateCartUI();
+        }
+
+        function calculateCartMetrics() {
+            let itemsCount = 0; 
+            let baseProductsTotalEur = 0;
+            let totalWeedGrams = 0;
+
+            Object.keys(cart).forEach(id => {
+                const p = productsData.find(prod => prod.id === id);
+                if (!p) return; // Skip se prodotto non esiste più
+                
+                baseProductsTotalEur += (p.price * cart[id]); 
+                itemsCount += cart[id];
+                
+                if (p.category === 'flowers' && p.isGramAsset) {
+                    totalWeedGrams += cart[id];
+                }
+            });
+
+            let discountEur = 0;
+            if (totalWeedGrams >= 10) {
+                discountEur = totalWeedGrams * 3;
+            } else if (baseProductsTotalEur >= 150) {
+                discountEur = baseProductsTotalEur * 0.10;
+            }
+
+            // Assicurati che lo sconto non superi il totale
+            discountEur = Math.min(discountEur, baseProductsTotalEur);
+            
+            let finalProductsTotalEur = baseProductsTotalEur - discountEur;
+            let shippingFeeEur = finalProductsTotalEur > 0 ? (finalProductsTotalEur >= 50 ? 0 : 10) : 0;
+            
+            return { 
+                itemsCount, 
+                baseTotalEur: baseProductsTotalEur, 
+                discountEur,
+                finalProductsTotalEur,
+                shippingFeeEur, 
+                finalTotalEur: finalProductsTotalEur + shippingFeeEur, 
+                giftApplied: finalProductsTotalEur >= 50 
+            };
+        }
+
+        function updateCartUI() {
+            const metrics = calculateCartMetrics(); 
+            const badge = document.getElementById('cartBadge');
+            if (metrics.itemsCount > 0) { 
+                badge.innerText = metrics.itemsCount; 
+                badge.style.display = 'flex'; 
+            } else { 
+                badge.style.display = 'none'; 
+            }
+            renderCartPage();
+        }
+
+        function renderCartPage() {
+            const container = document.getElementById('cartItemsContainer'); 
+            const formBlock = document.getElementById('checkoutFormBlock'); 
+            const dict = i18n[currentLang];
+            
+            if (Object.keys(cart).length === 0) {
+                container.innerHTML = `<p style="text-align:center; padding:40px; color:var(--text-hint);">${dict.empty}</p>`; 
+                formBlock.style.display = 'none'; 
+                return;
+            }
+            
+            formBlock.style.display = 'block'; 
+            let html = '';
+
+            Object.keys(cart).forEach(id => {
+                const p = productsData.find(prod => prod.id === id);
+                if (!p) return; // Skip prodotti non esistenti
+                
+                const qty = cart[id]; 
+                const unitLabel = p.unit ? p.unit : (p.isGramAsset ? 'g' : 'pz');
+                html += `
+                    <div style="background:var(--bg-card); padding:12px; border-radius:10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; border:1px solid #2c2c35;">
+                        <div>
+                            <strong>${p.name}</strong>
+                            <div style="display:inline-flex; align-items:center; gap:8px; margin-left:10px; background:#222; padding:2px 6px; border-radius:8px;">
+                                <button style="background:none; border:none; color:var(--danger); font-weight:bold; cursor:pointer; width:20px;" onclick="modifyQty('${p.id}', -1)">-</button>
+                                <span style="color:var(--primary-neon); font-weight:bold; font-size:13px;">${qty}${unitLabel}</span>
+                                <button style="background:none; border:none; color:var(--primary-neon); font-weight:bold; cursor:pointer; width:20px;" onclick="modifyQty('${p.id}', 1)">+</button>
+                            </div>
+                        </div>
+                        <div>${getConvertedPriceStr(p.price * qty)}</div>
+                    </div>`;
+            });
+
+            const metrics = calculateCartMetrics();
+
+            if (metrics.discountEur > 0) {
+                html += `
+                    <div style="background:rgba(0, 255, 102, 0.05); border:1px dashed var(--primary-neon); padding:12px; border-radius:10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+                        <div style="color:var(--primary-neon); font-weight:bold;">🔥 ${dict.discountTxt}</div>
+                        <div style="color:var(--primary-neon); font-weight:bold;">-${getConvertedPriceStr(metrics.discountEur)}</div>
+                    </div>`;
+            }
+
+            html += `
+                <div style="background:var(--bg-card); padding:12px; border-radius:10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; border:1px solid #2c2c35;">
+                    <div>⚙️ <strong>${dict.shippingCostText}</strong></div>
+                    <div style="color:${metrics.shippingFeeEur === 0 ? 'var(--primary-neon)' : 'white'}; font-weight:bold;">${metrics.shippingFeeEur === 0 ? dict.free : getConvertedPriceStr(metrics.shippingFeeEur)}</div>
+                </div>`;
+
+            if (metrics.giftApplied) {
+                html += `
+                    <div style="background:rgba(0,229,255,0.05); border:1px dashed var(--secondary-neon); padding:10px; border-radius:10px; margin-top:10px; color:var(--secondary-neon); font-size:12px; display:flex; justify-content:space-between;">
+                        <span>🎁 Kit Gifts (Lighter + Papers + Filters)</span><strong>${dict.free}</strong>
+                    </div>`;
+            }
+
+            if (metrics.finalProductsTotalEur < 30) {
+                html += `<div style="margin-top:15px; padding:12px; border-radius:10px; background:rgba(255,59,48,0.1); border:1px solid var(--danger); text-align:center; color:var(--danger); font-weight:bold; font-size:14px;">⚠️ ${dict.minOrderErr}</div>`;
+            }
+
+            html += `<div style="margin-top:15px; padding:10px; text-align:right; font-size:18px; font-weight:800;">${dict.totEff}: <span style="color:var(--primary-neon);">${getConvertedPriceStr(metrics.finalTotalEur)}</span></div>`;
+            container.innerHTML = html;
+        }
+
+        function setPaymentMethod(method) {
+            currentSelectedPayment = method; 
+            document.querySelectorAll('.pay-option').forEach(o => o.classList.remove('active')); 
+            document.getElementById(`pay-opt-${method}`).classList.add('active');
+        }
+
+        function switchTab(tabId) {
+            // Nascondi messaggio successo se presente
+            const successMsg = document.getElementById('orderSuccessMsg');
+            if (successMsg) successMsg.style.display = 'none';
+            
+            document.querySelectorAll('.app-view').forEach(v => v.classList.remove('active')); 
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(`view-${tabId}`).classList.add('active'); 
+            document.getElementById(`tab-btn-${tabId}`).classList.add('active');
+            if (tabId === 'chat') { renderCartPage(); } 
+            else if (tabId === 'menu') { renderProducts(activeCategoryFilter); }
+        }
+
+        document.getElementById('select-time').addEventListener('change', function() {
+            document.getElementById('input-time-spec').style.display = (this.value.includes('Specific') || this.value.includes('Specifica')) ? 'block' : 'none';
+        });
+
+        function processOrderSend() {
+            const metrics = calculateCartMetrics(); 
+            const dict = i18n[currentLang];
+            
+            if (metrics.finalProductsTotalEur < 30) { 
+                alert(dict.minOrderErr); 
+                return; 
+            }
+
+            const citta = document.getElementById('input-city').value.trim();
+            const indirizzo = document.getElementById('input-address').value.trim();
+            const cap = document.getElementById('input-cap').value.trim();
+            let orario = document.getElementById('select-time').value;
+
+            if (orario.includes('Specific') || orario.includes('Specifica')) { 
+                orario = "Slot: " + document.getElementById('input-time-spec').value.trim(); 
+            }
+            
+            if (!citta || !indirizzo || !cap) { 
+                alert(dict.fieldErr); 
+                return; 
+            }
+            
+            let msg = `🛒 *NEW ORDER - PLUGTEN*\n----------------------------------------\n`;
+            Object.keys(cart).forEach(id => {
+                const p = productsData.find(prod => prod.id === id);
+                if (!p) return;
+                const unitLabel = p.unit ? p.unit : (p.isGramAsset ? 'g' : 'pz');
+                msg += `• *${p.name}*: ${cart[id]}${unitLabel}\n`;
+            });
+            if (metrics.giftApplied) msg += `• *Kit Free Gifts*: 1 🔥 (Clipper + Papers + Filters)\n`;
+            if (metrics.discountEur > 0) msg += `🔥 *Discount Applied:* -${getConvertedPriceStr(metrics.discountEur)}\n`;
+            msg += `----------------------------------------\n⚙️ *Shipping:* ${metrics.shippingFeeEur === 0 ? 'FREE' : getConvertedPriceStr(metrics.shippingFeeEur)}\n💰 *TOTAL:* ${getConvertedPriceStr(metrics.finalTotalEur)} (${activeCurrency})\n\n📍 *DELIVERY DETAILS:*\n🏙️ City: ${citta}\n🏠 Address: ${indirizzo}\n📮 ZIP: ${cap}\n⏰ Time: ${orario}\n\n💳 *PAYMENT:*\n`;
+            
+            if (currentSelectedPayment === 'crypto') msg += `➡ *Cryptocurrencies* (Waiting for address)\n`;
+            else if (currentSelectedPayment === 'moonpay') msg += `➡ *Card via MoonPay*\n⚠️ Buy BTC via MoonPay and transfer to the wallet provided in chat.`;
+            else if (currentSelectedPayment === 'paypal') msg += `➡ *PayPal* (Subject to live approval)\n`;
+
+            const targetUrl = `https://t.me/Plugten?text=${encodeURIComponent(msg)}`;
+            if (tg && tg.sendData) { tg.sendData(msg); }
+            window.open(targetUrl, '_blank');
+            
+            // MOSTRA MESSAGGIO DI SUCCESSO E SVUOTA CARRELLO
+            const successDiv = document.getElementById('orderSuccessMsg');
+            if (successDiv) {
+                successDiv.innerText = dict.orderSuccess;
+                successDiv.style.display = 'block';
+            }
+            
+            // Svuota carrello e aggiorna UI
+            clearCart();
+            
+            // Torna al top della pagina
+            window.scrollTo(0, 0);
+        }
+
+        // Inizializzazione
+        setLanguage('en');
+    </script>
+</body>
+</html>
